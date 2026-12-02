@@ -278,7 +278,7 @@ public class CotizacionDb implements dbMetodos {
 
     // LISTAR COTIZACIONES ACTIVAS E INACTIVAS
 
-    public ArrayList<Cotizacion> listar(int status) {
+    public ArrayList<Cotizacion> mostrarTabla(int status) {
 
         ArrayList<Cotizacion> lista = new ArrayList<>();
 

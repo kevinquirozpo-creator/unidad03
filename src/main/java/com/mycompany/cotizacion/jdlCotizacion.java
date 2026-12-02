@@ -39,17 +39,6 @@ public class jdlCotizacion extends JDialog {
     private final JSpinner spnPorcentaje =
             new JSpinner(new SpinnerNumberModel(0.0, 0.0, 100.0, 1.0));
 
-    private final DefaultTableModel modelo =
-            new DefaultTableModel(
-                    new String[]{"Número", "Descripción", "Precio", "Plazo"}, 0) {
-                @Override
-                public boolean isCellEditable(int row, int column) {
-                    return false;
-                }
-            };
-
-    private final JTable tbDatos = new JTable(modelo);
-
     private final DecimalFormat formato =
             new DecimalFormat("$ #,##0.00");
 
@@ -58,26 +47,47 @@ public class jdlCotizacion extends JDialog {
     private int idActual = 0;
     private int statusActual = 1;
 
+    private boolean cargandoTabla = false;
+
+    private final DefaultTableModel modelo =
+            new DefaultTableModel(
+                    new String[]{
+                        "Numero", "Descripcion", "Precio", "Plazo"
+                    }, 0) {
+
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+    private final JTable tbDatos = new JTable(modelo);
+
+    // CONSTRUCTOR
+
     public jdlCotizacion(Frame padre, boolean modal) {
 
-        super(padre, "Cotización", modal);
+        super(padre, "Cotizacion", modal);
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        setSize(790, 470);
+        setSize(850, 520);
         setLocationRelativeTo(padre);
 
         initComponents();
         limpiar();
         deshabilitar();
-        cargarTabla();
+        llenarTabla();
 
         addWindowListener(new java.awt.event.WindowAdapter() {
+
             @Override
             public void windowClosing(java.awt.event.WindowEvent e) {
                 cerrarVentana();
             }
         });
     }
+
+    // INTERFAZ GRAFICA
 
     private void initComponents() {
 
@@ -96,10 +106,10 @@ public class jdlCotizacion extends JDialog {
         numero.add(txtNumCotizacion);
         numero.add(btnBuscar);
 
-        datos.add(new JLabel("Num. Cotización"));
+        datos.add(new JLabel("Num. Cotizacion"));
         datos.add(numero);
 
-        datos.add(new JLabel("Descripción"));
+        datos.add(new JLabel("Descripcion"));
         datos.add(txtDescripcion);
 
         datos.add(new JLabel("Porcentaje"));
@@ -116,6 +126,7 @@ public class jdlCotizacion extends JDialog {
         for (JRadioButton r : new JRadioButton[]{
             rdb12, rdb24, rdb36, rdb48
         }) {
+
             grupo.add(r);
             plazos.add(r);
             r.addActionListener(e -> calcular());
@@ -129,8 +140,8 @@ public class jdlCotizacion extends JDialog {
         lateral.add(new JLabel("Fecha"));
 
         jdcFecha.setDateFormatString("dd/MM/yyyy");
-        lateral.add(jdcFecha);
 
+        lateral.add(jdcFecha);
         lateral.add(btnNuevo);
         lateral.add(btnGuardar);
         lateral.add(btnDeshabilitar);
@@ -138,7 +149,7 @@ public class jdlCotizacion extends JDialog {
 
         JPanel arriba = new JPanel(new BorderLayout(12, 0));
 
-        arriba.add(datos);
+        arriba.add(datos, BorderLayout.CENTER);
         arriba.add(lateral, BorderLayout.EAST);
 
         base.add(arriba, BorderLayout.NORTH);
@@ -154,12 +165,15 @@ public class jdlCotizacion extends JDialog {
             "Total a financiar",
             "Pago mensual"
         }) {
-            resumen.add(new JLabel(texto, SwingConstants.CENTER));
+
+            resumen.add(new JLabel(
+                    texto, SwingConstants.CENTER));
         }
 
         for (JLabel lbl : new JLabel[]{
             lblPagoInicial, lblTotalFin, lblPagoMensual
         }) {
+
             lbl.setHorizontalAlignment(SwingConstants.CENTER);
             resumen.add(lbl);
         }
@@ -174,9 +188,16 @@ public class jdlCotizacion extends JDialog {
         filtro.add(cmbStatus);
 
         tabla.add(filtro, BorderLayout.NORTH);
-        tabla.add(new JScrollPane(tbDatos));
 
-        centro.add(tabla);
+        tbDatos.setSelectionMode(
+                ListSelectionModel.SINGLE_SELECTION);
+
+        tbDatos.setRowHeight(24);
+        tbDatos.setFillsViewportHeight(true);
+
+        tabla.add(new JScrollPane(tbDatos), BorderLayout.CENTER);
+
+        centro.add(tabla, BorderLayout.CENTER);
         base.add(centro, BorderLayout.CENTER);
 
         JPanel botones = new JPanel();
@@ -187,9 +208,10 @@ public class jdlCotizacion extends JDialog {
 
         base.add(botones, BorderLayout.SOUTH);
 
-        // EVENTOS DE LOS BOTONES
+        // EVENTOS
 
         btnNuevo.addActionListener(e -> {
+
             limpiar();
             habilitar();
             txtNumCotizacion.requestFocusInWindow();
@@ -204,19 +226,26 @@ public class jdlCotizacion extends JDialog {
         btnDeshabilitar.addActionListener(e -> cambiarEstado(false));
 
         btnLimpiar.addActionListener(e -> {
+
             limpiar();
             habilitar();
             txtNumCotizacion.requestFocusInWindow();
         });
 
         btnCancelar.addActionListener(e -> {
+
             limpiar();
             deshabilitar();
         });
 
         btnCerrar.addActionListener(e -> cerrarVentana());
 
-        cmbStatus.addActionListener(e -> cargarTabla());
+        cmbStatus.addActionListener(e -> {
+
+            limpiar();
+            deshabilitar();
+            llenarTabla();
+        });
 
         spnPorcentaje.addChangeListener(e -> calcular());
 
@@ -226,35 +255,56 @@ public class jdlCotizacion extends JDialog {
             @Override
             public void insertUpdate(
                     javax.swing.event.DocumentEvent e) {
+
                 calcular();
             }
 
             @Override
             public void removeUpdate(
                     javax.swing.event.DocumentEvent e) {
+
                 calcular();
             }
 
             @Override
             public void changedUpdate(
                     javax.swing.event.DocumentEvent e) {
+
                 calcular();
             }
         });
 
-        tbDatos.addMouseListener(new java.awt.event.MouseAdapter() {
+        // SELECCIONAR COTIZACION DE LA TABLA
 
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
+        tbDatos.getSelectionModel().addListSelectionListener(e -> {
 
-                int fila = tbDatos.getSelectedRow();
+            if (e.getValueIsAdjusting() || cargandoTabla) {
+                return;
+            }
 
-                if (fila >= 0) {
+            int fila = tbDatos.getSelectedRow();
 
-                    txtNumCotizacion.setText(
-                            modelo.getValueAt(fila, 0).toString());
+            if (fila >= 0) {
 
-                    buscarCotizacion();
+                int filaModelo = tbDatos.convertRowIndexToModel(fila);
+
+                String numeroCotizacion =
+                        modelo.getValueAt(filaModelo, 0).toString();
+
+                Cotizacion c =
+                        (Cotizacion) db.buscar(numeroCotizacion);
+
+                if (c != null) {
+
+                    mostrarDatos(c);
+
+                } else {
+
+                    limpiar();
+                    deshabilitar();
+
+                    mostrarMensaje("No se pudo cargar la cotizacion. "
+                            + db.error);
                 }
             }
         });
@@ -279,44 +329,57 @@ public class jdlCotizacion extends JDialog {
 
         tbDatos.clearSelection();
 
+        btnHabilitar.setEnabled(false);
+        btnDeshabilitar.setEnabled(false);
+
         calcular();
     }
 
-    // CONTROLAR LOS BOTONES
+    // CONTROLAR BOTONES
 
     private void controles(boolean activo) {
 
-        txtNumCotizacion.setEnabled(true);
-        txtDescripcion.setEnabled(activo);
-        txtPrecio.setEnabled(activo);
-        spnPorcentaje.setEnabled(activo);
-        jdcFecha.setEnabled(activo);
+        boolean editar = activo &&
+                (idActual == 0 || statusActual == 1);
 
-        rdb12.setEnabled(activo);
-        rdb24.setEnabled(activo);
-        rdb36.setEnabled(activo);
-        rdb48.setEnabled(activo);
+        txtNumCotizacion.setEnabled(true);
+        txtDescripcion.setEnabled(editar);
+        txtPrecio.setEnabled(editar);
+        spnPorcentaje.setEnabled(editar);
+        jdcFecha.setEnabled(editar);
+
+        rdb12.setEnabled(editar);
+        rdb24.setEnabled(editar);
+        rdb36.setEnabled(editar);
+        rdb48.setEnabled(editar);
 
         btnNuevo.setEnabled(true);
         btnBuscar.setEnabled(true);
-        btnGuardar.setEnabled(activo);
+        btnGuardar.setEnabled(editar);
         btnLimpiar.setEnabled(activo);
         btnCancelar.setEnabled(activo);
         btnCerrar.setEnabled(true);
 
-        btnHabilitar.setEnabled(idActual > 0 && statusActual == 0);
-        btnDeshabilitar.setEnabled(idActual > 0 && statusActual == 1);
+        // ACTIVAR SEGUN EL ESTADO DE LA COTIZACION
+
+        btnHabilitar.setEnabled(
+                idActual > 0 && statusActual == 0);
+
+        btnDeshabilitar.setEnabled(
+                idActual > 0 && statusActual == 1);
     }
 
     public void habilitar() {
+
         controles(true);
     }
 
     public void deshabilitar() {
+
         controles(false);
     }
 
-    // VALIDAR INFORMACIÓN
+    // VALIDAR DATOS
 
     public boolean validar() {
 
@@ -332,9 +395,12 @@ public class jdlCotizacion extends JDialog {
                     && jdcFecha.getDate() != null;
 
         } catch (NumberFormatException e) {
+
             return false;
         }
     }
+
+    // OBTENER PLAZO
 
     private int plazo() {
 
@@ -358,6 +424,7 @@ public class jdlCotizacion extends JDialog {
     public Cotizacion llenarObjeto() {
 
         if (!validar()) {
+
             throw new IllegalArgumentException(
                     "Completa los campos obligatorios");
         }
@@ -382,8 +449,14 @@ public class jdlCotizacion extends JDialog {
         statusActual = c.getStatus();
 
         txtNumCotizacion.setText(c.getNumCotizacion());
+
         txtDescripcion.setText(c.getDescripcion());
-        txtPrecio.setText(String.valueOf(c.getPrecio()));
+
+        txtPrecio.setText(
+                java.math.BigDecimal.valueOf(
+                        (double) c.getPrecio())
+                        .setScale(2, java.math.RoundingMode.HALF_UP)
+                        .toPlainString());
 
         spnPorcentaje.setValue((double) c.getPorcentaje());
 
@@ -411,6 +484,8 @@ public class jdlCotizacion extends JDialog {
         habilitar();
     }
 
+    // MENSAJES
+
     public void mostrarMensaje(String mensaje) {
 
         JOptionPane.showMessageDialog(this, mensaje);
@@ -428,10 +503,12 @@ public class jdlCotizacion extends JDialog {
                     txtPrecio.getText().trim());
 
             if (!Float.isFinite(precio) || precio < 0) {
+
                 precio = 0;
             }
 
         } catch (NumberFormatException e) {
+
             precio = 0;
         }
 
@@ -466,6 +543,14 @@ public class jdlCotizacion extends JDialog {
             return;
         }
 
+        if (idActual > 0 && statusActual == 0) {
+
+            mostrarMensaje(
+                    "Primero habilita la cotizacion");
+
+            return;
+        }
+
         Cotizacion c = llenarObjeto();
 
         boolean nuevo = idActual == 0;
@@ -473,12 +558,16 @@ public class jdlCotizacion extends JDialog {
         int resultado;
 
         if (nuevo) {
+
             resultado = db.insertar(c);
+
         } else {
+
             resultado = db.actualizar(c);
         }
 
-        if (resultado >= 0) {
+        if ((nuevo && resultado > 0)
+                || (!nuevo && resultado >= 0)) {
 
             mostrarMensaje(nuevo
                     ? "Cotizacion guardada correctamente"
@@ -486,7 +575,8 @@ public class jdlCotizacion extends JDialog {
 
             limpiar();
             deshabilitar();
-            cargarTabla();
+            cmbStatus.setSelectedIndex(0);
+            llenarTabla();
 
         } else {
 
@@ -494,7 +584,7 @@ public class jdlCotizacion extends JDialog {
         }
     }
 
-    // BUSCAR COTIZACIÓN
+    // BUSCAR COTIZACION
 
     private void buscarCotizacion() {
 
@@ -517,17 +607,31 @@ public class jdlCotizacion extends JDialog {
 
             limpiar();
             deshabilitar();
-            mostrarMensaje("Cotizacion no encontrada. " + db.error);
+
+            mostrarMensaje(
+                    "Cotizacion no encontrada. " + db.error);
         }
     }
 
-    // HABILITAR Y DESHABILITAR REGISTROS
+    // HABILITAR Y DESHABILITAR
 
     private void cambiarEstado(boolean activo) {
 
-        if (idActual == 0) {
+        if (idActual <= 0) {
 
-            mostrarMensaje("Primero busca una cotizacion");
+            mostrarMensaje(
+                    "Selecciona una cotizacion de la tabla");
+
+            return;
+        }
+
+        int nuevoEstado = activo ? 1 : 0;
+
+        if (statusActual == nuevoEstado) {
+
+            mostrarMensaje(activo
+                    ? "La cotizacion ya esta habilitada"
+                    : "La cotizacion ya esta deshabilitada");
 
             return;
         }
@@ -542,18 +646,24 @@ public class jdlCotizacion extends JDialog {
         );
 
         if (opcion != JOptionPane.YES_OPTION) {
+
             return;
         }
 
         int resultado;
 
         if (activo) {
+
             resultado = db.habilitar(idActual);
+
         } else {
+
             resultado = db.deshabilitar(idActual);
         }
 
         if (resultado > 0) {
+
+            statusActual = nuevoEstado;
 
             mostrarMensaje(activo
                     ? "Cotizacion habilitada correctamente"
@@ -561,34 +671,54 @@ public class jdlCotizacion extends JDialog {
 
             limpiar();
             deshabilitar();
-            cargarTabla();
+
+            // CAMBIAR AUTOMATICAMENTE AL FILTRO CORRESPONDIENTE
+
+            cmbStatus.setSelectedIndex(activo ? 0 : 1);
+
+            llenarTabla();
 
         } else {
 
-            mostrarMensaje("No se cambio el estado. " + db.error);
+            mostrarMensaje(
+                    "No se pudo cambiar el estado: " + db.error);
         }
     }
 
-    // CARGAR TABLA DE MYSQL
+    // CARGAR TABLA DESDE MYSQL
 
-    private void cargarTabla() {
+    private void llenarTabla() {
 
-        modelo.setRowCount(0);
+        cargandoTabla = true;
 
-        int status = cmbStatus.getSelectedIndex() == 0 ? 1 : 0;
+        try {
 
-        for (Cotizacion c : db.listar(status)) {
+            tbDatos.clearSelection();
 
-            modelo.addRow(new Object[]{
-                c.getNumCotizacion(),
-                c.getDescripcion(),
-                c.getPrecio(),
-                c.getPlazo()
-            });
-        }
+            modelo.setRowCount(0);
 
-        if (!db.error.isEmpty()) {
-            mostrarMensaje("Error al cargar registros: " + db.error);
+            int status =
+                    cmbStatus.getSelectedIndex() == 0 ? 1 : 0;
+
+            for (Cotizacion c : db.mostrarTabla(status)) {
+
+                modelo.addRow(new Object[]{
+                    c.getNumCotizacion(),
+                    c.getDescripcion(),
+                    formato.format(c.getPrecio()),
+                    c.getPlazo()
+                });
+            }
+
+            if (!db.error.isEmpty()) {
+
+                mostrarMensaje(
+                        "Error al cargar registros: " + db.error);
+            }
+
+        } finally {
+
+            cargandoTabla = false;
         }
     }
 
@@ -598,7 +728,7 @@ public class jdlCotizacion extends JDialog {
 
         int opcion = JOptionPane.showConfirmDialog(
                 this,
-                "¿Deseas cerrar la ventana?",
+                "Deseas cerrar la ventana?",
                 "Confirmar",
                 JOptionPane.YES_NO_OPTION
         );
