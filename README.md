@@ -1,8 +1,85 @@
-# Cotizacion — Cotización (puntos 1–24)
-Abrir la carpeta que contiene pom.xml en NetBeans (File > Open Project). Usar JDK 17 o superior. Clean and Build, después Run. Menú Prácticas > Cotización.
-En MySQL Workbench ejecutar cotizacion.sql. La conexión usa localhost:3306/cotizaciones, usuario root y contraseña vacía por defecto; establecer DB_URL, DB_USER y DB_PASSWORD como variables de entorno antes de abrir NetBeans si son diferentes. No subir contraseñas a GitHub.
-El formulario se construye por código Swing; no incluye archivo .form de NetBeans. El menú es independiente; si ya existe un proyecto con Terreno/Producto, copiar las cuatro clases de cotización y dependencias al proyecto existente y agregar la opción al menú sin reemplazarlo. Para un JDialog existente, usar new jdlCotizacion((java.awt.Frame)null,true).setVisible(true).
-Los botones Buscar, Guardar, Habilitar y Deshabilitar de la interfaz están desactivados porque sus eventos no forman parte de los puntos 1–24; sus métodos JDBC sí están implementados.
-Prueba: abrir Cotización (campos bloqueados); Nuevo (campos activos); introducir número C001, descripción Laptop, precio 12000, porcentaje 20, plazo 12 (resultados 2400, 9600, 800); Limpiar (vacío, sigue activo); Cancelar (vacío, bloqueado); Cerrar (confirmar No y luego Sí).
-UML.puml: fuente PlantUML editable del diagrama.
-GitHub: crear repositorio público vacío y ejecutar git init, git add ., git commit -m "Cotizacion puntos 1 al 24", git branch -M main, git remote add origin URL_DEL_REPOSITORIO, git push -u origin main.
+# Proyecto Cotización
+
+## Descripción
+Sistema de escritorio desarrollado en Java con NetBeans y MySQL para administrar cotizaciones. Permite registrar, consultar, modificar, habilitar y deshabilitar cotizaciones.
+
+## Tecnologías utilizadas
+- Java 17
+- NetBeans
+- Maven
+- MySQL
+- JDBC
+- JCalendar / JDateChooser
+- Java Swing
+
+## Estructura del proyecto
+
+Dentro del paquete `com.mycompany.cotizacion` se encuentran las siguientes clases:
+
+| Archivo | Descripción |
+|---|---|
+| `Cotizacion.java` | Contiene los atributos, constructores, getters, setters y cálculos de la cotización. |
+| `CotizacionDb.java` | Administra la conexión y las operaciones con la base de datos. |
+| `dbMetodos.java` | Interfaz que define los métodos de acceso a datos. |
+| `jdlCotizacion.java` | Ventana principal para administrar las cotizaciones. |
+| `jdgMenu.java` | Menú principal del sistema. |
+| `TestDb.java` | Clase para realizar pruebas de conexión. |
+
+## Base de datos
+
+Nombre de la base de datos: `cotizaciones`
+
+Tabla principal: `Cotizacion`
+
+La tabla almacena información como:
+- ID de cotización.
+- Número de cotización.
+- Descripción.
+- Precio.
+- Porcentaje de pago inicial.
+- Plazo.
+- Fecha.
+- Estado.
+
+El archivo `cotizacion.sql` contiene el script para crear la base de datos y su tabla.
+
+## Funcionalidades
+
+- Registrar nuevas cotizaciones.
+- Buscar cotizaciones.
+- Modificar información.
+- Calcular el pago inicial.
+- Calcular el total financiado.
+- Calcular el pago mensual.
+- Limpiar los campos.
+- Habilitar y deshabilitar cotizaciones.
+- Mostrar cotizaciones en una tabla.
+- Filtrar cotizaciones por estado.
+- Confirmar el cierre de la ventana.
+- Actualizar la tabla después de las operaciones.
+
+## Diagramas UML
+
+El proyecto incluye los diagramas UML correspondientes a las clases principales y sus relaciones.
+
+Archivos incluidos:
+- `UML.puml`
+- `UML.png`
+- `UML PROYECTO COTIZACION.png`
+
+## Instalación y ejecución
+
+1. Descargar o clonar el repositorio.
+2. Abrir el proyecto en NetBeans.
+3. Tener instalado MySQL.
+4. Ejecutar el archivo `cotizacion.sql` para crear la base de datos.
+5. Verificar la configuración de conexión en `CotizacionDb.java`.
+6. Esperar a que Maven descargue las dependencias.
+7. Ejecutar el proyecto desde NetBeans.
+
+## Repositorio
+
+GitHub: https://github.com/kevinquirozpo-creator/unidad03
+
+## Autor
+Proyecto académico de Programación Orientada a Objetos.
